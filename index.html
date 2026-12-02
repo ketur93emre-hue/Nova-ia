@@ -1,0 +1,86 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOVA AI - Creative Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090914;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px;background:#111126;border-bottom:1px solid #292943}
+.logo{font-size:27px;font-weight:bold;color:#a78bfa}
+.logo span{color:#fff}
+header p{color:#aaa;font-size:13px}
+main{padding:20px;max-width:850px;margin:auto}
+h1{font-size:30px;margin-top:24px}
+.intro{color:#aaa;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:25px 0}
+.card{background:#17172c;border:1px solid #343454;border-radius:16px;padding:18px;cursor:pointer}
+.card:active{border-color:#a78bfa}
+.card .emoji{font-size:28px}
+.card h3{margin:12px 0 6px}
+.card p{color:#aaa;font-size:13px;line-height:1.4}
+.panel{background:#17172c;border:1px solid #343454;border-radius:18px;padding:20px;margin-top:20px}
+textarea{width:100%;height:115px;background:#0d0d1b;border:1px solid #444466;border-radius:12px;padding:14px;color:white;font-size:15px;resize:vertical}
+button{background:linear-gradient(100deg,#7c3aed,#4f46e5);border:0;border-radius:12px;padding:14px 20px;color:white;font-weight:bold;font-size:15px;margin-top:12px;width:100%}
+#result{color:#c4b5fd;margin-top:15px;line-height:1.5}
+footer{text-align:center;color:#777;padding:35px;font-size:12px}
+@media(max-width:450px){.grid{grid-template-columns:1fr 1fr}.card{padding:13px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">✦ NOVA <span>AI</span></div>
+ <p>YOUR PERSONAL CREATIVE INTELLIGENCE</p>
+</header>
+<main>
+ <h1>Bienvenue dans NOVA AI</h1>
+ <p class="intro">Un espace unique pour imaginer, créer et développer tes projets grâce à l'intelligence artificielle.</p>
+
+ <div class="grid">
+  <div class="card" onclick="selectTool('Image AI')">
+   <div class="emoji">🎨</div><h3>Image AI</h3><p>Création d'images par intelligence artificielle.</p>
+  </div>
+  <div class="card" onclick="selectTool('Video AI')">
+   <div class="emoji">🎬</div><h3>Video AI</h3><p>Création et imagination de vidéos.</p>
+  </div>
+  <div class="card" onclick="selectTool('Voice AI')">
+   <div class="emoji">🎙️</div><h3>Voice AI</h3><p>Outils de voix et audio.</p>
+  </div>
+  <div class="card" onclick="selectTool('Music AI')">
+   <div class="emoji">🎵</div><h3>Music AI</h3><p>Création musicale assistée.</p>
+  </div>
+  <div class="card" onclick="selectTool('Creative Studio')">
+   <div class="emoji">✨</div><h3>Creative Studio</h3><p>Un atelier pour tes idées.</p>
+  </div>
+  <div class="card" onclick="selectTool('Assistant AI')">
+   <div class="emoji">🤖</div><h3>Assistant AI</h3><p>Ton assistant personnel.</p>
+  </div>
+ </div>
+
+ <section class="panel">
+  <h2 id="toolTitle">✦ Assistant NOVA</h2>
+  <p class="intro">Décris ce que tu souhaites créer ou demande une idée à NOVA.</p>
+  <textarea id="prompt" placeholder="Écris ton idée ici..."></textarea>
+  <button onclick="generate()">Lancer NOVA AI</button>
+  <div id="result"></div>
+ </section>
+</main>
+<footer>NOVA AI © 2026 — Creative Studio</footer>
+<script>
+let currentTool="Assistant AI";
+function selectTool(name){
+ currentTool=name;
+ document.getElementById("toolTitle").textContent="✦ "+name;
+ document.getElementById("result").textContent="Outil sélectionné : "+name;
+}
+function generate(){
+ const prompt=document.getElementById("prompt").value.trim();
+ const result=document.getElementById("result");
+ if(!prompt){result.textContent="Écris d'abord ton idée pour commencer.";return;}
+ result.textContent="Ton projet est prêt à être préparé ! Outil : "+currentTool+". Idée : "+prompt+". La connexion à un moteur IA sera ajoutée dans une prochaine étape.";
+}
+</script>
+</body>
+</html>
