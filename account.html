@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090914"><title>Compte — NOVA AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#090914;color:#fff;font-family:Arial,sans-serif}
+header{padding:20px;background:#111126;border-bottom:1px solid #292943}.logo{font-size:26px;font-weight:bold;color:#a78bfa;text-decoration:none}.logo span{color:#fff}
+main{max-width:480px;margin:42px auto;padding:0 18px}.panel{background:#17172c;border:1px solid #343454;border-radius:20px;padding:24px}
+h1{font-size:27px;margin:0 0 8px}.muted{color:#aaa;line-height:1.5;font-size:14px}
+.tabs{display:flex;gap:8px;margin:22px 0}.tabs button,.action{border:0;border-radius:10px;padding:12px 16px;font-weight:bold;cursor:pointer}
+.tabs button{background:#252542;color:#ccc;flex:1}.tabs button.active,.action{background:#8b5cf6;color:white}
+label{display:block;font-size:13px;color:#ccc;margin:14px 0 7px}input{width:100%;padding:14px;border:1px solid #454568;border-radius:10px;background:#0e0e1e;color:#fff;font-size:16px}
+.action{width:100%;margin-top:20px;font-size:15px}.msg{margin-top:16px;font-size:14px;line-height:1.5;color:#c4b5fd}.hidden{display:none}
+.account{margin-top:20px;padding:16px;border-radius:12px;background:#101024;border:1px solid #343454}.account p{margin:8px 0;color:#ddd}.secondary{background:#30304a;color:#fff;border:0;border-radius:10px;padding:11px 15px;margin-top:12px}
+a.back{display:inline-block;margin-top:22px;color:#c4b5fd;text-decoration:none}
+</style>
+</head>
+<body>
+<header><a class="logo" href="index.html">✦ NOVA <span>AI</span></a></header>
+<main><section class="panel">
+<h1>Espace client NOVA</h1><p class="muted">Crée ton compte ou connecte-toi pour accéder à ton espace personnel.</p>
+<div id="authArea">
+<div class="tabs"><button id="loginTab" class="active" type="button">Connexion</button><button id="signupTab" type="button">Créer un compte</button></div>
+<form id="authForm">
+<div id="nameWrap" class="hidden"><label for="name">Nom ou pseudo</label><input id="name" autocomplete="nickname" maxlength="60"></div>
+<label for="email">Adresse e-mail</label><input id="email" type="email" autocomplete="email" required>
+<label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" minlength="8" required>
+<button class="action" id="submitBtn" type="submit">Se connecter</button>
+</form>
+<p class="msg" id="message" role="status"></p>
+</div>
+<div id="accountArea" class="hidden"><p class="muted">Tu es connecté avec :</p><strong id="userEmail"></strong>
+<div class="account"><p>Offre : <strong id="plan">Free</strong></p><p>Crédits disponibles : <strong id="balance">—</strong></p><p class="muted" id="creditNote">Les quotas seront définis avant l'ouverture publique.</p></div>
+<button class="secondary" id="logoutBtn" type="button">Se déconnecter</button></div>
+</section><a class="back" href="index.html">← Retour à l'accueil</a></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://hoioonrlfdwyyoukhllt.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_R1YUeudHn_37pOku0xmi1w_zRoIzIjO";
+const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let mode = 'login';
+const $ = id => document.getElementById(id);
+function setMode(next){mode=next;$('loginTab').classList.toggle('active',mode==='login');$('signupTab').classList.toggle('active',mode==='signup');$('nameWrap').classList.toggle('hidden',mode!=='signup');$('submitBtn').textContent=mode==='login'?'Se connecter':'Créer mon compte';$('message').textContent='';$('password').autocomplete=mode==='login'?'current-password':'new-password';}
+$('loginTab').addEventListener('click',()=>setMode('login'));
+$('signupTab').addEventListener('click',()=>setMode('signup'));
+$('authForm').addEventListener('submit',async e=>{
+ e.preventDefault();$('submitBtn').disabled=true;$('message').textContent='Patiente un instant…';
+ const email=$('email').value.trim(),password=$('password').value;
+ try{
+  if(mode==='signup'){
+   const {data,error}=await client.auth.signUp({email,password,options:{data:{display_name:$('name').value.trim()}}});
+   if(error) throw error;
+   if(data.session){$('message').textContent='Compte créé. Tu es connecté.';await refresh();}
+   else $('message').textContent='Compte créé. Vérifie ta boîte mail pour confirmer ton adresse, puis connecte-toi.';
+  }else{
+   const {error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
+   $('message').textContent='Connexion réussie.';await refresh();
+  }
+ }catch(err){$('message').textContent=err.message||'Une erreur est survenue.';}
+ finally{$('submitBtn').disabled=false;}
+});
+async function refresh(){
+ const {data:{session}}=await client.auth.getSession();
+ if(!session){$('authArea').classList.remove('hidden');$('accountArea').classList.add('hidden');return;}
+ $('authArea').classList.add('hidden');$('accountArea').classList.remove('hidden');$('userEmail').textContent=session.user.email||'';
+ const {data,error}=await client.from('credit_wallets').select('plan,balance,monthly_allowance').maybeSingle();
+ if(error){$('plan').textContent='Free';$('balance').textContent='—';$('creditNote').textContent='Le compte est connecté. Le portefeuille sera visible après vérification des autorisations.';}
+ else{$('plan').textContent=data?.plan==='premium'?'Premium':'Free';$('balance').textContent=data?.balance??0;$('creditNote').textContent='Quota mensuel prévu : '+(data?.monthly_allowance??0)+' crédits.';}
+}
+$('logoutBtn').addEventListener('click',async()=>{await client.auth.signOut();await refresh();setMode('login');});
+client.auth.onAuthStateChange(()=>refresh());
+refresh();
+</script>
+</body></html>
