@@ -151,7 +151,7 @@ begin
      p_request_id);
 
   insert into public.usage_events (user_id, feature, credits_used, status, details)
-  values (v_user_id, trim(p_feature), p_credits, 'completed', coalesce(p_details, '{}'::jsonb));
+  values (v_user_id, trim(p_feature), p_credits, 'completed', coalesce(p_details, '{}'::jsonb) || jsonb_build_object('request_id', p_request_id::text));
 
   return v_balance;
 end;
