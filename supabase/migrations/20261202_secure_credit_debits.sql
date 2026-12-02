@@ -141,8 +141,11 @@ revoke all on function public.nova_spend_credits(uuid, text, text, uuid, jsonb)
 grant execute on function public.nova_spend_credits(uuid, text, text, uuid, jsonb)
   to service_role;
 
+-- Retire aussi l'ancienne signature réservée au serveur pour éviter toute confusion.
+drop function if exists public.nova_refund_credits(uuid, uuid, jsonb);
+
 -- Remboursement sécurisé : une seule restitution par débit initial.
-create or replace function public.nova_refund_credits(
+create function public.nova_refund_credits(
   p_user_id uuid,
   p_original_request_id uuid,
   p_refund_request_id uuid,
