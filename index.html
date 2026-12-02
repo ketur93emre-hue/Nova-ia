@@ -23,6 +23,9 @@ h1{font-size:30px;margin-top:24px}
 .card p{color:#aaa;font-size:13px;line-height:1.4}
 .panel{background:#17172c;border:1px solid #343454;border-radius:18px;padding:20px;margin-top:20px}
 textarea{width:100%;height:115px;background:#0d0d1b;border:1px solid #444466;border-radius:12px;padding:14px;color:white;font-size:15px;resize:vertical}
+#imageResult{margin-top:18px}
+#imageResult img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid #444466}
+.status{color:#c4b5fd;margin-top:14px;line-height:1.5}
 button{background:linear-gradient(100deg,#7c3aed,#4f46e5);border:0;border-radius:12px;padding:14px 20px;color:white;font-weight:bold;font-size:15px;margin-top:12px;width:100%}
 #result{color:#c4b5fd;margin-top:15px;line-height:1.5}
 footer{text-align:center;color:#777;padding:35px;font-size:12px}
@@ -63,11 +66,13 @@ footer{text-align:center;color:#777;padding:35px;font-size:12px}
   <h2 id="toolTitle">✦ Assistant NOVA</h2>
   <p class="intro">Décris ce que tu souhaites créer ou demande une idée à NOVA.</p>
   <textarea id="prompt" placeholder="Écris ton idée ici..."></textarea>
-  <button onclick="generate()">Lancer NOVA AI</button>
-  <div id="result"></div>
+  <button onclick="generate()">Générer avec NOVA AI</button>
+  <div id="result" class="status" aria-live="polite"></div>
+  <div id="imageResult"></div>
  </section>
 </main>
 <footer>NOVA AI © 2026 — Creative Studio</footer>
+<script src="https://js.puter.com/v2/"></script>
 <script>
 let currentTool="Assistant AI";
 function selectTool(name){
@@ -75,11 +80,39 @@ function selectTool(name){
  document.getElementById("toolTitle").textContent="✦ "+name;
  document.getElementById("result").textContent="Outil sélectionné : "+name;
 }
-function generate(){
+async function generate(){
  const prompt=document.getElementById("prompt").value.trim();
  const result=document.getElementById("result");
- if(!prompt){result.textContent="Écris d'abord ton idée pour commencer.";return;}
- result.textContent="Ton projet est prêt à être préparé ! Outil : "+currentTool+". Idée : "+prompt+". La connexion à un moteur IA sera ajoutée dans une prochaine étape.";
+ const imageResult=document.getElementById("imageResult");
+ if(!prompt){result.textContent="Écris d'abord une description de l'image.";return;}
+ if(currentTool!=="Image AI"){
+   result.textContent="Pour le moment, la génération réelle est disponible dans Image AI. Sélectionne cette rubrique pour créer une image.";
+   return;
+ }
+ if(typeof puter==="undefined" || !puter.ai){
+   result.textContent="Le moteur d'image ne s'est pas chargé. Vérifie ta connexion Internet puis actualise la page.";
+   return;
+ }
+ result.textContent="NOVA prépare ton image… Cela peut prendre quelques instants.";
+ imageResult.innerHTML="";
+ const button=document.querySelector("button[onclick='generate()']");
+ button.disabled=true;
+ button.textContent="Génération en cours…";
+ try{
+   const img=await puter.ai.txt2img(prompt,{model:"gpt-image-2.6-flare",quality:"low"});
+   img.alt="Image générée par NOVA AI";
+   img.style.width="100%";
+   img.style.height="auto";
+   img.style.borderRadius="14px";
+   imageResult.appendChild(img);
+   result.textContent="Image créée avec succès !";
+ }catch(error){
+   console.error(error);
+   result.textContent="La génération n'a pas abouti. Connecte-toi à ton compte Puter si demandé, puis vérifie que ton compte peut utiliser la génération d'images. Détail : "+(error && error.message ? error.message : "erreur inconnue");
+ }finally{
+   button.disabled=false;
+   button.textContent="Générer avec NOVA AI";
+ }
 }
 </script>
 </body>
