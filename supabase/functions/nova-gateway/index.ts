@@ -1,12 +1,13 @@
-// NOVA AI — passerelle serveur sécurisée (phase 1)
-// Cette version vérifie l'identité, le tarif activé et le solde.
-// Elle NE débite PAS les crédits et NE lance PAS de génération tant qu'aucun fournisseur
-// n'a été validé et connecté. Ne jamais placer une clé secrète dans le navigateur.
+// NOVA AI — passerelle de vérification (phase 1)
+// Vérifie la session, le tarif actif et le solde.
+// Aucun débit ni génération n'est effectué dans cette version.
+// La clé publishable est publique; aucune clé secrète n'est utilisée ici.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+const allowedOrigin = "https://ketur93emre-hue.github.io";
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://ketur93emre-hue.github.io",
+  "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -28,46 +29,39 @@ Deno.serve(async (req: Request) => {
   }
 
   const origin = req.headers.get("origin");
-  if (origin && origin !== "https://ketur93emre-hue.github.io") {
+  if (origin && origin !== allowedOrigin) {
     return json({ error: "Origine non autorisée." }, 403);
   }
 
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return json({ error: "Connexion requise." }, 401);
-  }
+  const authorization = req.headers.get("Authorization");
+  const token = authorization?.startsWith("Bearer ")
+    ? authorization.slice("Bearer ".length)
+    : "";
+  if (!token) return json({ error: "Connexion requise." }, 401);
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const publishableKeysRaw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
-    const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
-    if (!supabaseUrl || !publishableKeysRaw || !secretKeysRaw) {
-      console.error("Configuration Supabase manquante.");
+    const keysRaw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+    if (!supabaseUrl || !keysRaw) {
+      console.error("Configuration Supabase publishable manquante.");
       return json({ error: "Service temporairement indisponible." }, 503);
     }
 
-    const publishableKeys = JSON.parse(publishableKeysRaw);
-    const secretKeys = JSON.parse(secretKeysRaw);
-    const publishableKey = publishableKeys.default;
-    const secretKey = secretKeys.default;
-    if (!publishableKey || !secretKey) {
-      console.error("Clés Supabase default manquantes.");
-      return json({ error: "Service temporairement indisponible." }, 503);
+    const keys = JSON.parse(keysRaw);
+    const publishableKey = keys.default;
+    if (typeof publishableKey !== "string" || !publishableKey) {
+      return json({ error: "Clé publique Supabase indisponible." }, 503);
     }
 
-    const token = authHeader.slice("Bearer ".length);
-    const userClient = createClient(supabaseUrl, publishableKey, {
-      global: { headers: { Authorization: authHeader } },
+    const supabase = createClient(supabaseUrl, publishableKey, {
+      global: { headers: { Authorization: authorization! } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: userData, error: userError } = await userClient.auth.getUser(token);
+
+    const { data: userData, error: userError } = await supabase.auth.getUser(token);
     if (userError || !userData.user) {
       return json({ error: "Session invalide. Reconnecte-toi." }, 401);
     }
-
-    const admin = createClient(supabaseUrl, secretKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
 
     let body: { feature?: string; variant?: string };
     try {
@@ -88,13 +82,13 @@ Deno.serve(async (req: Request) => {
 
     const [{ data: price, error: priceError }, { data: wallet, error: walletError }] =
       await Promise.all([
-        admin.from("credit_costs")
+        supabase.from("credit_costs")
           .select("credits")
           .eq("feature", body.feature)
           .eq("variant", body.variant)
           .eq("enabled", true)
           .maybeSingle(),
-        admin.from("credit_wallets")
+        supabase.from("credit_wallets")
           .select("balance")
           .eq("user_id", userData.user.id)
           .maybeSingle(),
@@ -119,7 +113,7 @@ Deno.serve(async (req: Request) => {
       availableCredits: wallet.balance,
       enoughCredits: wallet.balance >= price.credits,
       generationEnabled: false,
-      message: "Vérification réussie. Le fournisseur IA n'est pas encore connecté. Aucun crédit n'a été débité.",
+      message: "Vérification réussie. Aucun fournisseur n'est connecté et aucun crédit n'a été débité.",
     });
   } catch (error) {
     console.error("Erreur inattendue dans nova-gateway.", error);
