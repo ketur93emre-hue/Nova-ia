@@ -73,7 +73,7 @@ begin
       and balance >= v_credits
     returning balance into v_balance;
 
-  if v_balance is null then
+  if not found then
     raise exception 'Crédits insuffisants';
   end if;
 
